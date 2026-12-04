@@ -6,7 +6,7 @@ Secrets Streamlit attendus :
     SUPABASE_KEY   = "sb_secret_..."   (clé secrète, ou ancienne clé service_role)
     COACH_PASSWORD = "votre mot de passe coach"
     APP_URL        = "https://votre-app.streamlit.app"   (facultatif, pour les liens clients)
-    APP_TITRE      = "MON COACHING"                      (facultatif)
+    APP_TITRE      = "Yohan"                              (facultatif : nom affiché dans la bannière)
 Accès client : lien personnel  https://votre-app.streamlit.app/?code=XXXXXXXX
 """
 import hmac
@@ -21,63 +21,69 @@ import plotly.graph_objects as go
 import requests
 import streamlit as st
 
-st.set_page_config(page_title="Mon Coaching", page_icon="💪", layout="centered")
+st.set_page_config(page_title="Yohan Coaching", page_icon="💗", layout="centered")
 
-ORANGE, VERT, ROUGE, AMBRE, CYAN = "#f97316", "#22c55e", "#ef4444", "#f59e0b", "#22d3ee"
+ROSE, VERT, ROUGE, AMBRE = "#e8508a", "#34c38f", "#f06a7a", "#f6b04a"
 PARIS = ZoneInfo("Europe/Paris")
 
 st.markdown(
     "<style>"
-    "@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Orbitron:wght@700;900&display=swap');"
-    ".stApp{background:radial-gradient(1100px 520px at 0% -8%,rgba(249,115,22,.16),transparent 60%),"
-    "radial-gradient(900px 480px at 105% 4%,rgba(34,197,94,.11),transparent 60%),#0b0f17;color:#e5e7eb}"
+    "@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=Dancing+Script:wght@600;700&display=swap');"
+    ".stApp{background:radial-gradient(900px 480px at 0% -6%,rgba(255,182,213,.55),transparent 60%),"
+    "radial-gradient(800px 460px at 105% 2%,rgba(252,215,236,.7),transparent 60%),#fff6fa;color:#4a2a3a}"
     "[data-testid='stHeader'],[data-testid='stToolbar'],[data-testid='stDecoration'],#MainMenu,.stAppDeployButton{display:none!important}"
-    ".stApp p,.stApp li,.stApp label,.stApp input,.stApp textarea,.stApp h1,.stApp h2,.stApp h3,.stApp h4,.card,.banner,.bn-sub,.tb{font-family:'Inter',sans-serif}"
-    ".block-container{padding-top:1.6rem;max-width:820px}"
+    ".stApp p,.stApp li,.stApp label,.stApp input,.stApp textarea,.stApp h1,.stApp h2,.stApp h3,.stApp h4,.card,.banner,.tb,.msg,.tile"
+    "{font-family:'Quicksand',sans-serif!important}"
+    ".stApp p,.stApp li{font-weight:500}"
+    ".block-container{padding-top:1.4rem;max-width:820px}"
     "footer{visibility:hidden}"
-    ".banner{position:relative;overflow:hidden;border-radius:24px;padding:24px 22px 22px;margin:0 0 16px;"
-    "background:linear-gradient(135deg,#431407 0%,#0f172a 50%,#052e16 100%);border:1px solid rgba(249,115,22,.5);"
-    "box-shadow:inset 0 0 0 1px rgba(34,197,94,.08),0 18px 55px rgba(249,115,22,.22)}"
-    ".banner:before{content:'';position:absolute;inset:0;background-size:26px 26px;"
-    "background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px)}"
+    ".banner{position:relative;overflow:hidden;border-radius:28px;padding:26px 22px 22px;margin:0 0 18px;text-align:center;"
+    "background:linear-gradient(135deg,#ffd3e5 0%,#fff0f6 52%,#fde2f3 100%);border:1px solid #f9bfd5;"
+    "box-shadow:0 14px 40px rgba(232,80,138,.18)}"
+    ".banner:before,.banner:after{content:'';position:absolute;border-radius:50%;filter:blur(2px)}"
+    ".banner:before{width:190px;height:190px;left:-60px;top:-70px;background:radial-gradient(circle,rgba(255,255,255,.85),transparent 70%)}"
+    ".banner:after{width:230px;height:230px;right:-80px;bottom:-110px;background:radial-gradient(circle,rgba(244,143,177,.45),transparent 70%)}"
     ".bn-content{position:relative;z-index:1}"
-    ".bn-tag{display:inline-flex;align-items:center;gap:8px;font-size:.7rem;letter-spacing:.2em;font-weight:700;color:#fdba74;"
-    "padding:4px 10px;border-radius:999px;background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.3)}"
-    ".bn-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 10px #4ade80;animation:pulse 1.8s ease-in-out infinite}"
-    "@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}"
-    ".bn-title{font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(2rem,9vw,3.4rem);line-height:1.04;"
-    "letter-spacing:.05em;margin:14px 0 8px;background:linear-gradient(90deg,#fb923c,#facc15,#4ade80,#fb923c);"
-    "background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;"
-    "animation:shine 9s linear infinite;filter:drop-shadow(0 0 16px rgba(249,115,22,.5))}"
-    "@keyframes shine{to{background-position:300% 0}}"
-    ".bn-sub{color:#cbd5e1;font-size:.92rem}"
-    ".card{border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:16px 18px;margin-bottom:12px;"
-    "background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));box-shadow:0 8px 30px rgba(0,0,0,.35)}"
-    ".hdr{border-radius:20px;padding:18px 20px;margin-bottom:12px;border:1px solid rgba(249,115,22,.35);"
-    "background:linear-gradient(135deg,rgba(249,115,22,.16),rgba(34,197,94,.06))}"
-    ".hdr-name{font-family:'Space Grotesk',sans-serif;font-size:1.45rem;font-weight:700}"
-    ".hdr-sub{opacity:.65;font-size:.86rem;margin-top:3px}"
-    ".sec{font-family:'Space Grotesk',sans-serif;font-size:1.05rem;font-weight:700;margin:16px 0 8px}"
-    ".muted{opacity:.6;font-size:.85rem}"
+    ".bn-hearts{font-size:.9rem;letter-spacing:.4em;color:#f48fb1}"
+    ".bn-name{font-family:'Dancing Script',cursive;font-weight:700;font-size:clamp(3.2rem,15vw,4.8rem);line-height:1;margin:4px 0 0;"
+    "background:linear-gradient(90deg,#e8508a,#c2185b 50%,#f06292);-webkit-background-clip:text;background-clip:text;color:transparent;"
+    "filter:drop-shadow(0 4px 10px rgba(232,80,138,.25))}"
+    ".bn-coaching{font-family:'Quicksand',sans-serif;font-weight:700;font-size:.95rem;letter-spacing:.55em;color:#c2185b;margin:6px 0 12px;"
+    "padding-left:.55em}"
+    ".bn-role{display:inline-block;font-family:'Quicksand',sans-serif;font-weight:700;font-size:1rem;color:#7a3352;background:#fff;"
+    "padding:6px 16px;border-radius:999px;border:1px solid #f7b6cf;box-shadow:0 4px 14px rgba(232,80,138,.12)}"
+    ".bn-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0 4px}"
+    ".bn-chips span{font-family:'Quicksand',sans-serif;font-weight:600;font-size:.84rem;color:#6b3a52;background:rgba(255,255,255,.75);"
+    "padding:6px 12px;border-radius:999px;border:1px solid #fbd3e2}"
+    ".bn-sub{font-family:'Quicksand',sans-serif;font-weight:600;color:#a2577a;font-size:.95rem;margin-top:12px}"
+    ".card{border:1px solid #fbd3e2;border-radius:22px;padding:16px 18px;margin-bottom:12px;background:#fff;"
+    "box-shadow:0 8px 24px rgba(232,80,138,.09);color:#4a2a3a}"
+    ".hdr{border-radius:24px;padding:18px 20px;margin-bottom:12px;border:1px solid #f7b6cf;"
+    "background:linear-gradient(135deg,#ffe1ed,#fff7fb);box-shadow:0 8px 24px rgba(232,80,138,.10)}"
+    ".hdr-name{font-family:'Dancing Script',cursive;font-size:2.1rem;font-weight:700;color:#c2185b;line-height:1.1}"
+    ".hdr-sub{color:#8a4a68;font-size:.88rem;margin-top:3px;font-family:'Quicksand',sans-serif;font-weight:600}"
+    ".sec{font-family:'Quicksand',sans-serif;font-size:1.08rem;font-weight:700;margin:18px 0 8px;color:#c2185b}"
+    ".sec:before{content:'♡ ';color:#f48fb1}"
+    ".muted{color:#8a5a72;font-size:.86rem}"
     ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:12px}"
-    ".tile{border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.03)}"
-    ".tile .l{opacity:.6;font-size:.8rem}.tile .v{font-family:'Space Grotesk',sans-serif;font-size:1.3rem;font-weight:700;margin-top:2px}"
-    ".tile .h{opacity:.5;font-size:.75rem;margin-top:2px}"
-    ".bar{height:9px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin:5px 0 10px}"
-    ".bar i{display:block;height:100%;border-radius:6px}"
-    ".tb{width:100%;border-collapse:collapse;font-size:.9rem}"
-    ".tb th{text-align:left;opacity:.55;font-weight:500;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.1)}"
-    ".tb td{padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.05)}"
-    ".msg{max-width:85%;padding:10px 14px;border-radius:16px;margin:6px 0;line-height:1.4;white-space:pre-wrap}"
-    ".msg .d{display:block;opacity:.55;font-size:.72rem;margin-top:4px}"
-    ".moi{margin-left:auto;background:rgba(249,115,22,.18);border:1px solid rgba(249,115,22,.35)}"
-    ".lui{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}"
-    ".code{font-family:'Space Grotesk',monospace;font-size:1.4rem;letter-spacing:.2em;font-weight:700;color:#fdba74}"
+    ".tile{border:1px solid #fbd3e2;border-radius:18px;padding:12px 14px;background:#fff;box-shadow:0 6px 18px rgba(232,80,138,.08)}"
+    ".tile .l{color:#a2577a;font-size:.8rem;font-weight:600}.tile .v{font-size:1.35rem;font-weight:700;margin-top:2px;color:#c2185b}"
+    ".tile .h{color:#b98aa0;font-size:.75rem;margin-top:2px}"
+    ".bar{height:10px;border-radius:999px;background:#fde3ee;overflow:hidden;margin:5px 0 10px}"
+    ".bar i{display:block;height:100%;border-radius:999px}"
+    ".tb{width:100%;border-collapse:collapse;font-size:.9rem;color:#4a2a3a}"
+    ".tb th{text-align:left;color:#b06a88;font-weight:600;padding:6px 4px;border-bottom:1px solid #fbd3e2}"
+    ".tb td{padding:8px 4px;border-bottom:1px solid #fdebf2}"
+    ".msg{max-width:85%;padding:10px 14px;border-radius:20px;margin:6px 0;line-height:1.45;white-space:pre-wrap;color:#4a2a3a}"
+    ".msg .d{display:block;color:#a2577a;font-size:.72rem;margin-top:4px}"
+    ".moi{margin-left:auto;background:#ffe0ec;border:1px solid #f7b6cf;border-bottom-right-radius:6px}"
+    ".lui{background:#fff;border:1px solid #f3d9e4;border-bottom-left-radius:6px}"
+    ".code{font-family:'Quicksand',sans-serif;font-size:1.5rem;letter-spacing:.25em;font-weight:700;color:#d6336c}"
     "div[data-testid='stButton'],.stButton{width:100%}"
-    ".stButton button{width:100%;justify-content:flex-start;text-align:left;border-radius:14px;padding:.65rem 1rem;"
-    "background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);transition:all .15s ease}"
-    ".stButton button:hover{border-color:#f97316;box-shadow:0 0 0 1px #f97316,0 6px 22px rgba(249,115,22,.25)}"
-    ".stButton button p{text-align:left}"
+    ".stButton button{width:100%;justify-content:flex-start;text-align:left;border-radius:18px;padding:.7rem 1rem;"
+    "background:#fff;border:1px solid #f8c6d8;color:#4a2a3a;box-shadow:0 4px 14px rgba(232,80,138,.07);transition:all .15s ease}"
+    ".stButton button:hover{border-color:#e8508a;background:#fff0f6;box-shadow:0 0 0 1px #e8508a,0 6px 20px rgba(232,80,138,.18);color:#c2185b}"
+    ".stButton button p{text-align:left;font-family:'Quicksand',sans-serif;font-weight:600}"
     "</style>",
     unsafe_allow_html=True,
 )
@@ -94,7 +100,8 @@ SB_URL = (secret("SUPABASE_URL") or "").rstrip("/")
 SB_KEY = secret("SUPABASE_KEY") or ""
 COACH_PWD = secret("COACH_PASSWORD") or ""
 APP_URL = (secret("APP_URL") or "").rstrip("/")
-TITRE = secret("APP_TITRE") or "MON COACHING"
+TITRE = secret("APP_TITRE") or "Yohan"
+BIO = ["🏋️ Coaching privé · Domicile · Extérieur", "🎯 Tous niveaux · Séances adaptées", "🥗 Suivi nutritionnel"]
 
 GROUPES = ["Pectoraux", "Dos", "Jambes", "Épaules", "Bras", "Abdos et gainage", "Cardio", "Mobilité", "Autre"]
 MOMENTS = ["Petit-déjeuner", "Déjeuner", "Collation", "Dîner"]
@@ -321,11 +328,13 @@ def graphique_mesures(mesures):
         return
     df = df.dropna(subset=["poids"]).sort_values("date")
     fig = go.Figure(go.Scatter(x=pd.to_datetime(df["date"]), y=df["poids"].astype(float), mode="lines+markers",
-                               line=dict(color=ORANGE, width=2.5), name="Poids"))
+                               line=dict(color=ROSE, width=3, shape="spline"), marker=dict(size=8, color="#c2185b"),
+                               fill="tozeroy", fillcolor="rgba(232,80,138,.08)", name="Poids"))
+    y = df["poids"].astype(float)
     fig.update_layout(height=280, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", yaxis_title="kg",
-                      font=dict(family="Inter, sans-serif", color="#cbd5e1"), margin=dict(t=10, b=10, l=10, r=10))
-    fig.update_xaxes(gridcolor="rgba(255,255,255,.06)")
-    fig.update_yaxes(gridcolor="rgba(255,255,255,.06)")
+                      font=dict(family="Quicksand, sans-serif", color="#6b3a52"), margin=dict(t=10, b=10, l=10, r=10))
+    fig.update_xaxes(gridcolor="rgba(194,24,91,.08)")
+    fig.update_yaxes(gridcolor="rgba(194,24,91,.08)", range=[y.min() - 2, y.max() + 2])
     plein(st.plotly_chart, fig, config={"displayModeBar": False})
 
 
@@ -879,9 +888,12 @@ def client_suivi(c):
 
 # ---------- Application ----------
 def banniere(sous_titre):
+    chips = "".join(f"<span>{esc(b)}</span>" for b in BIO)
     st.markdown(
-        "<div class='banner'><div class='bn-content'><div class='bn-tag'><span class='bn-dot'></span>ENTRAÎNEMENT · NUTRITION · SUIVI</div>"
-        f"<div class='bn-title'>{esc(TITRE)}</div><div class='bn-sub'>{esc(sous_titre)}</div></div></div>",
+        "<div class='banner'><div class='bn-content'><div class='bn-hearts'>♡ ♡ ♡</div>"
+        f"<div class='bn-name'>{esc(TITRE)}</div><div class='bn-coaching'>COACHING</div>"
+        "<div class='bn-role'>💪 Coach sportif diplômé</div>"
+        f"<div class='bn-chips'>{chips}</div><div class='bn-sub'>{esc(sous_titre)}</div></div></div>",
         unsafe_allow_html=True)
 
 
